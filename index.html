@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>タロット占い</title>
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="タロット">
+<meta name="theme-color" content="#10142b">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#10142b;--cloth:#202a57;--line:#c9a85a66;--gold:#dcbc6c;--paper:#f4eedf;--mute:#b9b7cc}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#2a3168,var(--night) 70%) fixed,var(--night);color:var(--paper);font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:980px;margin:auto;padding:32px 16px 64px}
+header{text-align:center;margin-bottom:28px}
+h1{font-size:2rem;font-weight:700;letter-spacing:.2em;margin:0 0 16px;color:var(--gold)}
+h2{font-size:1.05rem;font-weight:700;margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+button{font:inherit;color:var(--paper);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 18px;cursor:pointer}
+button:hover:enabled{border-color:var(--gold)}
+button:disabled{cursor:default}
+button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+#shuffle{background:var(--gold);color:var(--night);font-weight:700;padding:11px 40px;letter-spacing:.08em}
+.row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-top:12px}
+.row label{font-size:.9rem;color:var(--mute)}
+input{accent-color:var(--gold)}
+#spreads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+#spreads button{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;text-align:left;border-radius:10px;padding:10px 12px;background:#ffffff08}
+#spreads button.on{border-color:var(--gold);background:#dcbc6c22;box-shadow:inset 0 0 0 1px var(--gold)}
+#spreads button:disabled{opacity:.75}
+#spreads b{display:block;color:var(--gold)}
+#spreads small{display:block;font-size:.8rem;line-height:1.5;color:var(--mute)}
+.map{position:relative;width:60px;height:60px}
+.map i{position:absolute;border:1px solid var(--gold);border-radius:1px;background:var(--cloth)}
+#msg{text-align:center;margin:20px 0 10px;scroll-margin-top:12px}
+#board{position:relative;background:var(--cloth);border:1px solid var(--gold);outline:1px solid var(--line);outline-offset:4px;border-radius:14px;min-height:300px;box-shadow:inset 0 0 80px #0006;overflow:hidden}
+.card{position:absolute;padding:0;border:0;background:none;perspective:800px;transition:left .4s,top .4s}
+.card:hover:enabled{background:none}
+.in{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.open .in{transform:rotateY(180deg)}
+.face,.back{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 3px 8px #0008}
+.back{background:repeating-linear-gradient(45deg,#8f2f2a 0 6px,#b8433a 6px 12px);border:3px solid var(--paper);outline:1px solid var(--gold);outline-offset:-7px}
+.face{transform:rotateY(180deg);background:var(--paper);color:var(--night);display:grid;place-items:center;font-size:11px;text-align:center}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rev img{transform:rotate(180deg)}
+.no{position:absolute;transform:translate(-50%,-50%);background:var(--night);color:var(--gold);border:1px solid var(--gold);border-radius:10px;font-size:11px;padding:0 6px;pointer-events:none;z-index:5}
+ol{padding:0;list-style-position:inside;columns:2 240px;margin-top:20px}ol li{break-inside:avoid;border-bottom:1px solid var(--line);padding:4px 0}ol button{border:0;text-align:left;padding:2px 4px;border-radius:4px}
+#tip{position:fixed;z-index:20;max-width:260px;background:var(--paper);color:var(--night);border:2px solid var(--gold);border-radius:6px;padding:8px 10px;font-size:13px;pointer-events:none;display:none}
+dialog{background:var(--paper);color:#141b38;border:3px solid var(--gold);border-radius:8px;width:min(92vw,420px);max-height:90vh;text-align:center}
+dialog::backdrop{background:#000a}
+dialog img{height:min(48vh,380px);max-width:100%;border-radius:8px}
+dialog button{color:#141b38}
+dialog p{text-align:left;margin:8px 0}
+.shuf i{position:absolute;left:calc(50% - 40px);top:80px;width:80px;height:136px;animation:mix .45s ease-in-out 3 alternate}
+@keyframes mix{to{transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>タロット占い</h1>
+<button id="shuffle">カードをシャッフル</button>
+<div class="row">
+  <label><input type="checkbox" id="useRev" checked> 逆位置あり</label>
+  <label><input type="checkbox" id="major"> 大アルカナのみ</label>
+</div>
+</header>
+<h2>占い方を選ぶ</h2>
+<div id="spreads"></div>
+<p id="msg" role="status">占いたいことを思い浮かべて、シャッフルしてください。</p>
+<div id="board"></div>
+<div class="row" style="margin-top:10px"><button id="openAll" hidden>すべてめくる</button></div>
+<ol id="list"></ol>
+</main>
+<div id="tip"></div>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+// 名前|正位置|逆位置
+const MAJOR=`愚者|自由、始まり、可能性|無計画、軽率、停滞
+魔術師|創造、才能、行動開始|未熟、空回り、ごまかし
+女教皇|直感、知性、静かな洞察|神経質、閉鎖的、秘密
+女帝|豊かさ、愛情、実り|過保護、浪費、怠惰
+皇帝|支配力、安定、責任|独断、横暴、頼りなさ
+教皇|信頼、教え、伝統|固定観念、不信、形式主義
+恋人|選択、調和、恋愛|迷い、不一致、誘惑
+戦車|前進、勝利、克服|暴走、挫折、制御不能
+力|忍耐、勇気、内なる強さ|弱気、自信喪失、衝動
+隠者|内省、探求、助言|孤立、閉じこもり、偏屈
+運命の輪|転機、好機、巡り合わせ|不運、すれ違い、時期尚早
+正義|公正、均衡、判断|不公平、偏り、優柔不断
+吊るされた男|忍耐、視点の転換、奉仕|徒労、我慢の限界、自己犠牲
+死神|終わりと再生、区切り|未練、停滞、変化の拒否
+節制|調和、節度、交流|不均衡、浪費、すれ違い
+悪魔|執着、誘惑、束縛|解放、悪縁を断つ、目覚め
+塔|崩壊、衝撃、急変|緊迫、回避、くすぶる問題
+星|希望、ひらめき、癒し|失望、高望み、悲観
+月|不安、曖昧、潜在意識|霧が晴れる、誤解の解消
+太陽|成功、喜び、活力|不調、延期、自信過剰
+審判|復活、決断、知らせ|後悔、再起の遅れ、未決
+世界|完成、達成、統合|未完成、中途半端、停滞`;
+const MINOR={
+Wands:["ワンド",`始まりの情熱、着想|意欲低下、出遅れ
+展望、計画、選択|不安、独りよがり
+発展、見通し、協力|期待外れ、遅れ
+祝福、安らぎ、歓迎|停滞、不安定な平穏
+競争、切磋琢磨|争いの泥沼化、または和解
+勝利、称賛、吉報|慢心、敗北感
+奮闘、優位を守る|劣勢、気後れ
+急展開、速い知らせ|停滞、焦り
+警戒、備え、粘り|頑固、疲弊
+重圧、抱え込み|放棄、負担の軽減
+好奇心、良い知らせ|未熟、悪い知らせ
+行動力、移動、挑戦|性急、中断
+明るさ、魅力、自信|嫉妬、わがまま
+統率力、決断、起業家精神|横暴、短気`],
+Cups:["カップ",`愛の芽生え、満たされる心|空虚、感情の滞り
+相思相愛、結びつき|不和、すれ違い
+喜びの共有、仲間|馴れ合い、三角関係
+倦怠、物足りなさ|新しい意欲、気づき
+喪失感、後悔|立ち直り、希望
+懐かしさ、純粋な思い|過去への執着、前進
+夢想、多くの選択肢|目標が定まる、現実を見る
+離れる決意、次の段階|未練、戻る
+願いの成就、満足|慢心、欲張り
+幸福、円満な家庭|不和、理想とのずれ
+感受性、嬉しい提案|甘え、誘惑
+申し出、ロマンス|口先だけ、失望
+思いやり、共感、直感|情に流される、依存
+寛容、包容力|感情の不安定、偽善`],
+Swords:["ソード",`決断、突破、明晰さ|強引、混乱
+葛藤、保留、均衡|均衡の崩れ、迷走
+傷心、別れ、痛み|回復の兆し、引きずる痛み
+休息、充電|活動再開、焦り
+手段を選ばぬ勝利、対立|屈辱、後始末、和解の糸口
+移行、旅立ち|足踏み、問題の持ち越し
+策略、抜け駆け|返還、忠告、正直になる
+束縛、身動きできない|解放、打開
+苦悩、不安、不眠|不安の軽減、または深刻化
+どん底、終結|再起、夜明け
+警戒、観察、情報|詮索、不用意
+迅速、果敢な行動|無謀、攻撃的
+冷静、自立、的確な判断|冷酷、批判的
+論理、権威、公正|独裁、非情`],
+Pents:["ペンタクル",`実利、好機、豊かさの種|機会損失、金銭の不安
+やりくり、柔軟さ|混乱、浪費
+技術の評価、共同作業|未熟、連携不足
+所有、堅実、守り|執着、けち、または散財
+困窮、孤立感|救い、回復
+分かち合い、援助|不公平、見返り要求
+成果の見直し、待つ|焦り、徒労
+修練、地道な努力|手抜き、飽き
+自立した豊かさ、成功|依存、見せかけ
+繁栄、継承、家族|相続や家の問題、損失
+勤勉、学び、良い話|非現実的、怠慢
+着実、責任感、持久力|停滞、退屈
+堅実な世話、安心|心配性、物欲
+財力、実業の成功|強欲、金銭トラブル`]};
+const RANK="エース 2 3 4 5 6 7 8 9 10 ペイジ ナイト クイーン キング".split(" ");
+const EN="Fool Magician High_Priestess Empress Emperor Hierophant Lovers Chariot Strength Hermit Wheel_of_Fortune Justice Hanged_Man Death Temperance Devil Tower Star Moon Sun Judgement World".split(" ");
+const pad=n=>String(n).padStart(2,"0");
+const url=f=>`https://commons.wikimedia.org/wiki/Special:FilePath/${f}?width=500`;
+const DECK=MAJOR.split("\n").map((l,i)=>{const[n,u,r]=l.split("|");return{n,u,r,img:url(`RWS_Tarot_${pad(i)}_${EN[i]}.jpg`)}});
+for(const[k,[jp,t]] of Object.entries(MINOR))t.split("\n").forEach((l,i)=>{const[u,r]=l.split("|");
+  const f=k==="Wands"&&i===8?"Tarot_Nine_of_Wands.jpg":`${k}${pad(i+1)}.jpg`;
+  DECK.push({n:`${jp}の${RANK[i]}`,u,r,img:url(f)})});
+
+// p: [位置名, x, y, 回転]  x・yはカード1枚分を単位にした座標
+const S=[
+["ワンオラクル",[["答え",0,0]]],
+["ツーカード・ツーオラクル",[["現状",0,0],["アドバイス",1,0]]],
+["スリーカード",[["過去",0,0],["現在",1,0],["未来",2,0]]],
+["フォーカード・ダイヤモンドクロス",[["現状",0,.55],["障害",1,0],["対策",1,1.1],["結果",2,.55]]],
+["二者択一スプレッド",[["現在の状況",1,1],["Aの状況",.5,.5],["Bの状況",1.5,.5],["Aの結果",0,0],["Bの結果",2,0]]],
+["ヘキサグラム・六芒星",[["過去",1,0],["現在",2,1.5],["未来",0,1.5],["対策",1,2],["周囲の状況",0,.5],["本心",2,.5],["最終結果",1,1]]],
+["ケルト十字スプレッド",[["現状",1.25,1.5],["障害・援助",1.25,1.5,90],["顕在意識",1.25,.4],["潜在意識",1.25,2.6],["過去",0,1.5],["未来",2.5,1.5],["自分の立場",3.7,3],["周囲の状況",3.7,2],["希望と恐れ",3.7,1],["最終結果",3.7,0]]],
+["ホロスコープスプレッド",[..."自分 金運 知識 家庭 恋愛 健康 対人 継承 旅と学問 仕事 友人 秘密".split(" ").map((n,i)=>{const a=Math.PI-(i*Math.PI/6+Math.PI/12);return[`${i+1}室 ${n}`,2.5+2.5*Math.cos(a),1.8-1.8*Math.sin(a)]}),["全体運",2.5,1.8]]]];
+const USE=["今日の運勢や、ひとことの助言がほしいとき","いまの状況と、取るべき行動を手短に知りたいとき","物事の流れ（過去・現在・未来）を知りたいとき","問題を妨げているものと、解決の道を探りたいとき","2つの選択肢で迷い、それぞれの行方を比べたいとき","恋愛や人間関係を、相手や周囲も含めて見たいとき","ひとつの深い悩みを、多角的に掘り下げたいとき","総合運や、人生の各分野をまとめて見たいとき"];
+
+let deck=[],drawn=[],spread=null,busy=false;
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+function shuffle(){
+  if(busy)return;busy=true;
+  deck=DECK.slice(0,$("#major").checked?22:78);
+  for(let i=deck.length-1;i>0;i--){const j=rnd(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}
+  deck=deck.map(c=>({...c,rv:$("#useRev").checked&&rnd(2)===1}));
+  drawn=[];spread=null;render();tabs();
+  const b=$("#board");b.className="shuf";b.style.height="300px";
+  b.innerHTML=Array.from({length:14},()=>`<i class="back" style="--x:${rnd(220)-110}px;--y:${rnd(100)-50}px;--r:${rnd(90)-45}deg"></i>`).join("");
+  $("#msg").textContent="シャッフル中…";
+  setTimeout(()=>{busy=false;b.className="";b.innerHTML="";tabs();$("#msg").textContent="占い方を選んでください。"},1400);
+}
+function mini(p){
+  const mx=Math.max(...p.map(a=>a[1])),my=Math.max(...p.map(a=>a[2]));
+  const w=Math.min(14,60/(mx*1.15+1),60/((my*1.15+1)*1.7)),h=w*1.7;
+  const l=(60-(mx*1.15+1)*w)/2,t=(60-(my*1.15+1)*h)/2;
+  return `<span class="map" aria-hidden="true">${p.map(a=>`<i style="left:${l+a[1]*1.15*w}px;top:${t+a[2]*1.15*h}px;width:${w}px;height:${h}px;transform:rotate(${a[3]||0}deg)"></i>`).join("")}</span>`;
+}
+function tabs(){
+  $("#spreads").innerHTML="";
+  S.forEach((s,i)=>{const b=document.createElement("button");b.disabled=busy||!deck.length;
+    b.innerHTML=`${mini(s[1])}<span><b>${s[0]}</b><small>${s[1].length}枚</small><small>${USE[i]}</small></span>`;
+    if(s===spread)b.className="on";b.setAttribute("aria-pressed",s===spread);b.onclick=()=>choose(s);$("#spreads").append(b)});
+}
+function choose(s){
+  // 同じシャッフル結果の先頭から並べ直す
+  spread=s;drawn=s[1].map((p,i)=>({...deck[i],p,open:false}));
+  tabs();render();
+  $("#msg").textContent="伏せ札をタップしてめくり、もう一度タップすると意味が開きます。";
+  $("#msg").scrollIntoView({behavior:"smooth"});
+}
+const text=c=>`<b>${c.n}（${c.rv?"逆位置":"正位置"}）</b><br>${c.p[0]}<br>${c.rv?c.r:c.u}`;
+function render(){
+  const b=$("#board");b.innerHTML="";tip(false);
+  $("#openAll").hidden=!drawn.length;
+  if(drawn.length){
+    const W=b.clientWidth;
+    const pos=drawn.map(c=>[c.p[1],c.p[2]]);
+    const mx=Math.max(...pos.map(p=>p[0])),my=Math.max(...pos.map(p=>p[1]));
+    const cw=Math.min(120,(W-20)/(mx*1.1+1)),ch=cw*1.72;
+    const left=(W-(mx*1.1*cw+cw))/2;
+    b.style.height=my*1.1*ch+ch+36+"px";
+    drawn.forEach((c,i)=>{
+      const e=document.createElement("button"),x=left+pos[i][0]*1.1*cw,y=20+pos[i][1]*1.1*ch,rot=c.p[3]||0;
+      e.className="card"+(c.open?" open":"")+(c.rv?" rev":"");
+      e.style.cssText=`left:${x}px;top:${y}px;width:${cw}px;height:${ch}px;transform:rotate(${rot}deg)`;
+      e.setAttribute("aria-label",c.open?c.n:`${c.p[0]}の伏せ札`);
+      e.innerHTML=`<span class="in"><span class="back"></span><span class="face">${c.open?`${c.n}<img src="${c.img}" alt="" onerror="this.remove()">`:""}</span></span>`;
+      e.onclick=()=>c.open?detail(c):flip(c,e);
+      e.onpointermove=ev=>{if(ev.pointerType==="mouse"&&c.open)tip(text(c),ev)};
+      e.onpointerleave=()=>tip(false);
+      const n=document.createElement("span");n.className="no";n.textContent=i+1;
+      n.style.left=(rot?x-cw*.2:x+cw/2)+"px";n.style.top=(rot?y+ch/2:y)+"px";
+      b.append(e,n);
+    });
+  }
+  list();
+}
+function flip(c,e){
+  c.open=true;
+  e.querySelector(".face").innerHTML=`${c.n}<img src="${c.img}" alt="" onerror="this.remove()">`;
+  e.classList.add("open");e.setAttribute("aria-label",c.n);list();
+}
+function list(){
+  $("#list").innerHTML="";
+  drawn.forEach(c=>{const li=document.createElement("li"),b=document.createElement("button");
+    b.textContent=`${c.p[0]}：${c.open?c.n+(c.rv?"（逆）":"（正）"):"伏せ札"}`;
+    b.onclick=()=>c.open&&detail(c);li.append(b);$("#list").append(li)});
+}
+function tip(html,ev){
+  const t=$("#tip");if(!html){t.style.display="none";return}
+  t.innerHTML=html;t.style.display="block";
+  t.style.left=Math.max(4,Math.min(ev.clientX+14,innerWidth-t.offsetWidth-8))+"px";
+  t.style.top=Math.max(4,Math.min(ev.clientY+14,innerHeight-t.offsetHeight-8))+"px";
+}
+function detail(c){
+  tip(false);
+  $("#dlg").innerHTML=`<img src="${c.img}" alt="${c.n}" style="${c.rv?"transform:rotate(180deg)":""}" onerror="this.remove()"><p>${text(c)}</p><p><small>${c.rv?"正位置なら："+c.u:"逆位置なら："+c.r}</small></p><form method="dialog"><button>閉じる</button></form>`;
+  $("#dlg").showModal();
+}
+$("#shuffle").onclick=shuffle;
+$("#openAll").onclick=()=>{drawn.forEach(c=>c.open=true);render()};
+$("#useRev").onchange=$("#major").onchange=()=>{deck=[];drawn=[];spread=null;tabs();render();$("#board").style.height="";$("#msg").textContent="設定を変えました。もう一度シャッフルしてください。"};
+let lastW=innerWidth;
+addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if(drawn.length)render()}});
+tabs();
+</script>
+</body>
+</html>
