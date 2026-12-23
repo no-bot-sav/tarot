@@ -70,6 +70,9 @@ dialog small{color:var(--sub);display:block;margin-bottom:16px}
 @keyframes mix{to{transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 @media(max-width:560px){.entry{grid-template-columns:80px 1fr;gap:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{:root,:root[data-theme]{--bg:#fff;--text:#111;--sub:#444;--line:#ccc;--accent:#32669b}
+nav,#result .btn,#saved,#tip{display:none!important}
+textarea{border:0;resize:none;overflow:hidden}::placeholder{color:transparent}.entry{break-inside:avoid}h2{margin-top:0}}
 </style>
 </head>
 <body>
@@ -87,7 +90,8 @@ dialog small{color:var(--sub);display:block;margin-bottom:16px}
 </section>
 <section id="setup" hidden>
   <h2>占いの設定</h2>
-  <section><span class="en">QUESTION</span><input type="text" id="question" placeholder="占いたいことを書く（任意）" aria-label="占いたいこと"></section>
+  <section><span class="en">CLIENT</span><input type="text" id="name" placeholder="相談者のお名前やニックネーム（自分なら空欄）" aria-label="相談者のお名前"></section>
+  <section><span class="en">QUESTION</span><input type="text" id="question" placeholder="ご相談内容（任意）" aria-label="ご相談内容"></section>
   <section><span class="en">SHUFFLE</span><p><label class="opt"><input type="checkbox" id="useRev" checked> 逆位置あり</label><label class="opt"><input type="checkbox" id="major"> 大アルカナのみ</label></p>
     <button class="btn" id="shuffle">カードをシャッフル</button><p id="msg" class="sub" role="status">シャッフルすると、占い方を選べます。</p><div id="stage"></div></section>
   <section><span class="en">SPREAD</span><div id="spreads"></div></section>
@@ -104,9 +108,9 @@ dialog small{color:var(--sub);display:block;margin-bottom:16px}
   <p class="sub" id="asked"></p>
   <div id="entries"></div>
   <section><span class="en">MESSAGE</span><h3>総合メッセージ</h3><textarea id="summary" rows="5" placeholder="全体を通して読み取ったこと"></textarea></section>
-  <button class="btn" id="save">履歴に保存</button><button class="btn" data-go="draw">カードに戻る</button><p id="saved" class="sub" role="status"></p>
+  <button class="btn" id="save">履歴に保存</button><button class="btn" id="share">結果を送る</button><button class="btn" id="print">印刷・PDF保存</button><button class="btn" id="next">次の相談者を占う</button><button class="btn" data-go="draw">カードに戻る</button><p id="saved" class="sub" role="status"></p>
 </section>
-<section id="history" hidden><h2>これまでの鑑定</h2><div id="records"></div></section>
+<section id="history" hidden><h2>これまでの鑑定</h2><input type="text" id="find" placeholder="名前や相談内容で探す" aria-label="履歴を検索"><div id="records"></div></section>
 </main>
 <div id="tip"></div>
 <dialog id="dlg"></dialog>
@@ -321,12 +325,13 @@ function show(v){
   if((v==="draw"||v==="result")&&!drawn.length)v="setup";
   ["home","setup","draw","result","history"].forEach(id=>$("#"+id).hidden=id!==v);
   tip(false);scrollTo(0,0);
-  document.querySelectorAll(".title").forEach(e=>e.textContent=spread?spread[0]:"");
+  document.querySelectorAll(".title").forEach(e=>e.textContent=(who()?who()+"の鑑定／":"")+(spread?spread[0]:""));
   if(v==="draw")render();
   if(v==="result")result();
   if(v==="history")records();
 }
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+const who=()=>{const n=$("#name").value.trim();return n?n+"さん":""};
 const label=c=>c.rv?"逆位置":"正位置";
 const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
 function result(){
@@ -340,10 +345,27 @@ function result(){
   });
 }
 $("#summary").oninput=()=>$("#save").disabled=false;
+// 相手に渡す文章（共有できない端末ではコピー）
+$("#share").onclick=async()=>{
+  const text=[`${who()?who()+"の":""}タロット鑑定（${spread[0]}）`,$("#question").value,
+    ...drawn.map(c=>`${c.p[0]}：${c.n}（${label(c)}）\n${c.note||(c.rv?c.r:c.u)}`),$("#summary").value].filter(Boolean).join("\n\n");
+  try{
+    if(navigator.share)await navigator.share({text});
+    else{await navigator.clipboard.writeText(text);$("#saved").textContent="結果をコピーしました。"}
+  }catch(e){if(e.name!=="AbortError")$("#saved").textContent="結果を送れませんでした。"}
+};
+// 前の人の内容を消して、シャッフルからやり直す
+$("#next").onclick=()=>{
+  if(!$("#save").disabled&&!$("#next").dataset.ok){$("#next").dataset.ok="1";$("#saved").textContent="この鑑定は未保存です。保存せず進む場合は、もう一度押してください。";return}
+  delete $("#next").dataset.ok;
+  ["#name","#question","#summary"].forEach(i=>$(i).value="");
+  deck=[];drawn=[];spread=null;tabs();
+  $("#msg").textContent="シャッフルすると、占い方を選べます。";show("setup");
+};
 function load(){try{return JSON.parse(localStorage.getItem("tarot-history"))||[]}catch(e){return[]}}
 function store(a){try{localStorage.setItem("tarot-history",JSON.stringify(a));return true}catch(e){return false}}
 $("#save").onclick=()=>{
-  const rec={date:new Date().toLocaleString("ja-JP"),spread:spread[0],q:$("#question").value,sum:$("#summary").value,
+  const rec={date:new Date().toLocaleString("ja-JP"),spread:spread[0],name:who(),q:$("#question").value,sum:$("#summary").value,
     cards:drawn.map(c=>`${c.p[0]}：${c.n}（${label(c)}）${c.note?"\n　"+c.note:""}`)};
   const ok=store([rec,...load()].slice(0,100));
   $("#save").disabled=ok;
@@ -353,12 +375,18 @@ function records(){
   const box=$("#records"),all=load();box.innerHTML="";
   if(!all.length)box.append(el("p","保存した鑑定はまだありません。"));
   all.forEach((r,i)=>{
+    const key=$("#find").value.trim();if(key&&!`${r.name||""} ${r.q||""}`.includes(key))return;
     const d=document.createElement("details"),del=el("button","削除");del.className="btn";
-    d.append(el("summary",`${r.date}　${r.spread}${r.q?"　"+r.q:""}`),el("p",r.cards.join("\n")),el("p",r.sum),del);
+    d.append(el("summary",`${r.date}　${r.name?r.name+"　":""}${r.spread}${r.q?"　"+r.q:""}`),el("p",r.cards.join("\n")),el("p",r.sum),del);
     del.onclick=()=>{if(del.textContent==="削除"){del.textContent="もう一度押すと削除";return}all.splice(i,1);store(all);records()};
     box.append(d);
   });
 }
+$("#find").oninput=records;
+$("#name").oninput=$("#question").oninput=()=>$("#save").disabled=false;
+$("#print").onclick=()=>print();
+// 印刷時は記入欄の高さを文章に合わせる
+addEventListener("beforeprint",()=>document.querySelectorAll("textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"}));
 </script>
 </body>
 </html>
