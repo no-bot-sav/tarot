@@ -4,72 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>タロット占い</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#32669b">
 <link rel="icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="タロット">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--text:#111;--sub:#777;--line:#e6e6e6}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0c0c0c;--text:#eee;--sub:#8c8c8c;--line:#262626}
+:root{color-scheme:dark;--bg:#32669b;--text:#f5f6f8;--sub:#cbd9e7;--line:#ffffff33;--accent:#bfe0ff}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f6f8;--text:#17324d;--sub:#516b85;--line:#32669b33;--accent:#32669b}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:880px;margin:auto;padding:20px 20px 64px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
-h1{font-size:1rem;font-weight:600;margin:0}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--text);font:300 15px/1.9 Inter,"Noto Sans JP","Hiragino Sans",sans-serif;letter-spacing:.03em;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main,nav{max-width:920px;margin:auto;padding:0 clamp(24px,6vw,64px)}
+main{padding-bottom:96px}
+nav{display:flex;gap:24px;align-items:center;padding-top:20px;padding-bottom:20px;font-size:12px}
+nav button:first-child{margin-right:auto;font-weight:600;letter-spacing:.18em}
+[hidden]{display:none!important}
+h1{font-size:clamp(2.6rem,10vw,5.5rem);font-weight:700;line-height:1.2;letter-spacing:.01em;margin:64px 0 32px}
+h2{font-size:clamp(1.7rem,6vw,2.6rem);font-weight:700;line-height:1.35;margin:48px 0 24px}
+h3{font-size:1.25rem;font-weight:700;margin:0;line-height:1.5}
+p{margin:0 0 16px}
+.sub{color:var(--sub)}
+.en{font:600 11px/1.6 Inter,sans-serif;letter-spacing:.12em;color:var(--accent)}
+section section,.rule{border-top:1px solid var(--line);padding:28px 0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
 button:disabled{cursor:default}
-button:focus-visible,input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-#theme{font-size:.85rem;color:var(--sub)}
-.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:24px;font-size:.85rem;color:var(--sub)}
-#shuffle{background:var(--text);color:var(--bg);border-radius:99px;padding:8px 24px;font-size:.95rem}
-input{accent-color:var(--text)}
-#spreads{border-top:1px solid var(--line)}
-#spreads button{display:grid;grid-template-columns:19em 1fr;gap:4px 16px;width:100%;text-align:left;padding:11px 2px;border-bottom:1px solid var(--line)}
-#spreads small{font-size:.8rem;color:var(--sub)}
-#spreads button.on{border-bottom-color:var(--text);font-weight:600}
-#spreads button:disabled{opacity:.55}
-@media(max-width:600px){#spreads button{grid-template-columns:1fr}}
-#msg{color:var(--sub);font-size:.85rem;margin:24px 0 12px;scroll-margin-top:12px}
-#board{position:relative;overflow:hidden}
+button:hover:enabled{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn{display:inline-block;border:1px solid currentColor;border-radius:2px;padding:12px 32px;font-weight:400;margin:8px 12px 8px 0}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;resize:vertical}
+::placeholder{color:var(--sub)}
+input[type=checkbox]{accent-color:var(--accent)}
+label.opt{margin-right:24px}
+.item{display:grid;grid-template-columns:48px 1fr auto;gap:0 12px;width:100%;text-align:left;padding:20px 0;border-top:1px solid var(--line)}
+.item b{font-weight:700;font-size:1.1rem}
+.item small{grid-column:2/-1;color:var(--sub);font-size:13px}
+.item:disabled{opacity:.6}
+#stage{position:relative}
+#board{position:relative;overflow:hidden;margin:24px 0}
 .card{position:absolute;perspective:900px}
-.in{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.in{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
 .open .in{transform:rotateY(180deg)}
-.face,.back{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border:1px solid var(--line)}
-.back{background:url("https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg/500px-Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg") center/cover,url("https://upload.wikimedia.org/wikipedia/commons/f/fc/Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg") center/cover,repeating-linear-gradient(45deg,#2b2b2b 0 2px,#3a3a3a 2px 8px);border:1px solid #0002}
-.face{transform:rotateY(180deg);background:#f4f1e8;color:#111;display:grid;place-items:center;align-content:center;font-size:11px;text-align:center}
+.face,.back{position:absolute;inset:0;border-radius:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border:1px solid var(--line)}
+.card:hover .face,.card:hover .back{border-color:var(--accent)}
+.back{background:url("https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg/500px-Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg") center/cover,url("https://upload.wikimedia.org/wikipedia/commons/f/fc/Waite%E2%80%93Smith_Tarot_Roses_and_Lilies_cropped.jpg") center/cover,repeating-linear-gradient(45deg,#1d4268 0 2px,#244e78 2px 8px);border:1px solid #0002}
+.face{transform:rotateY(180deg);background:#f5f6f8;color:#17324d;display:grid;place-items:center;align-content:center;font-size:11px;text-align:center}
 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rev img{transform:rotate(180deg)}
-.no{position:absolute;transform:translate(-50%,-50%);min-width:18px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:99px;font-size:10px;padding:0 5px;pointer-events:none;z-index:5}
-#openAll{display:block;margin:8px auto;font-size:.85rem;text-decoration:underline}
-#openAll[hidden]{display:none}
-ol{padding-left:1.6em;color:var(--sub);font-size:.9rem}
-ol button{color:var(--text);text-align:left}
-#tip{position:fixed;z-index:20;max-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;pointer-events:none;display:none;box-shadow:0 4px 16px #0002}
-dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(92vw,380px);max-height:90vh;padding:24px;text-align:center}
-dialog::backdrop{background:#0009}
-dialog img{height:min(46vh,370px);max-width:100%;border-radius:8px}
-dialog p{text-align:left}
-dialog small{color:var(--sub)}
-dialog form button{text-decoration:underline}
-.shuf i{position:absolute;left:calc(50% - 40px);top:80px;width:80px;height:138px;animation:mix .45s ease-in-out 3 alternate}
+.no{position:absolute;transform:translate(-50%,-50%);background:var(--bg);border:1px solid var(--line);font:600 10px/1.6 Inter,sans-serif;padding:0 5px;pointer-events:none;z-index:5}
+ol{list-style:decimal-leading-zero;padding-left:2.4em;color:var(--sub)}
+ol li{border-top:1px solid var(--line);padding:8px 0}
+ol button{text-align:left;color:var(--text)}
+.entry{display:grid;grid-template-columns:120px 1fr;gap:28px}
+.entry img{width:100%;border-radius:4px}
+.tag{display:inline-block;border:1px solid var(--line);font-size:11px;padding:0 8px;margin-left:10px;vertical-align:middle;font-weight:400}
+details{border-top:1px solid var(--line);padding:20px 0}
+summary{cursor:pointer}
+details p{white-space:pre-wrap;margin-top:12px}
+#tip{position:fixed;z-index:20;max-width:260px;background:var(--bg);border:1px solid var(--accent);padding:12px 14px;font-size:13px;pointer-events:none;display:none}
+dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:2px;width:min(92vw,400px);max-height:90vh;padding:28px}
+dialog::backdrop{background:#0b1f33cc}
+dialog img{display:block;margin:auto;height:min(46vh,370px);max-width:100%;border-radius:4px;margin-bottom:20px}
+dialog small{color:var(--sub);display:block;margin-bottom:16px}
+.shuf i{position:absolute;left:calc(50% - 40px);top:60px;width:80px;height:138px;animation:mix .45s ease-in-out 3 alternate}
 @keyframes mix{to{transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+@media(max-width:560px){.entry{grid-template-columns:80px 1fr;gap:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<nav><button data-go="home">TAROT JOURNAL</button><button data-go="history">履歴</button><button id="theme"></button></nav>
 <main>
-<header><h1>タロット占い</h1><button id="theme"></button></header>
-<div class="row">
-  <button id="shuffle">シャッフル</button>
-  <label><input type="checkbox" id="useRev" checked> 逆位置あり</label>
-  <label><input type="checkbox" id="major"> 大アルカナのみ</label>
-</div>
-<div id="spreads"></div>
-<p id="msg" role="status">占いたいことを思い浮かべて、シャッフルしてください。</p>
-<div id="board"></div>
-<div class="row" style="margin-top:10px"><button id="openAll" hidden>すべてめくる</button></div>
-<ol id="list"></ol>
+<section id="home">
+  <h1>問いを、<br>一枚ずつ<br>読み解く。</h1>
+  <p class="sub">78枚のライダー版タロットと、8つのスプレッド。読み解くのは、あなた自身です。</p>
+  <button class="btn" data-go="setup">占いをはじめる</button>
+  <section style="margin-top:64px"><span class="en">THEMES</span>
+    <button class="item" data-go="setup"><span class="en">01</span><b>今日のひとこと</b><small>迷ったときの短い助言に</small></button>
+    <button class="item" data-go="setup"><span class="en">02</span><b>恋愛と人間関係</b><small>相手と自分の位置を見つめる</small></button>
+    <button class="item" data-go="setup"><span class="en">03</span><b>仕事と選択</b><small>分かれ道の先を比べる</small></button>
+  </section>
+</section>
+<section id="setup" hidden>
+  <h2>占いの設定</h2>
+  <section><span class="en">QUESTION</span><input type="text" id="question" placeholder="占いたいことを書く（任意）" aria-label="占いたいこと"></section>
+  <section><span class="en">SHUFFLE</span><p><label class="opt"><input type="checkbox" id="useRev" checked> 逆位置あり</label><label class="opt"><input type="checkbox" id="major"> 大アルカナのみ</label></p>
+    <button class="btn" id="shuffle">カードをシャッフル</button><p id="msg" class="sub" role="status">シャッフルすると、占い方を選べます。</p><div id="stage"></div></section>
+  <section><span class="en">SPREAD</span><div id="spreads"></div></section>
+</section>
+<section id="draw" hidden>
+  <h2 class="title"></h2>
+  <p class="sub">伏せ札をタップしてめくります。表のカードをタップすると意味が開きます。</p>
+  <div id="board"></div>
+  <button class="btn" id="openAll" hidden>すべてめくる</button><button class="btn" id="toResult" data-go="result" hidden>鑑定結果へ</button><button class="btn" data-go="setup">設定に戻る</button>
+  <ol id="list"></ol>
+</section>
+<section id="result" hidden>
+  <h2 class="title"></h2>
+  <p class="sub" id="asked"></p>
+  <div id="entries"></div>
+  <section><span class="en">MESSAGE</span><h3>総合メッセージ</h3><textarea id="summary" rows="5" placeholder="全体を通して読み取ったこと"></textarea></section>
+  <button class="btn" id="save">履歴に保存</button><button class="btn" data-go="draw">カードに戻る</button><p id="saved" class="sub" role="status"></p>
+</section>
+<section id="history" hidden><h2>これまでの鑑定</h2><div id="records"></div></section>
 </main>
 <div id="tip"></div>
 <dialog id="dlg"></dialog>
@@ -197,23 +234,21 @@ function shuffle(){
   for(let i=deck.length-1;i>0;i--){const j=rnd(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}
   deck=deck.map(c=>({...c,rv:$("#useRev").checked&&rnd(2)===1}));
   drawn=[];spread=null;render();tabs();
-  const b=$("#board");b.className="shuf";b.style.height="300px";
+  const b=$("#stage");b.className="shuf";b.style.height="260px";
   b.innerHTML=Array.from({length:14},()=>`<i class="back" style="--x:${rnd(220)-110}px;--y:${rnd(100)-50}px;--r:${rnd(90)-45}deg"></i>`).join("");
   $("#msg").textContent="シャッフル中…";
-  setTimeout(()=>{busy=false;b.className="";b.innerHTML="";tabs();$("#msg").textContent="占い方を選んでください。"},1400);
+  setTimeout(()=>{busy=false;b.className="";b.innerHTML="";b.style.height="";tabs();$("#msg").textContent="占い方を選んでください。"},1400);
 }
 function tabs(){
   $("#spreads").innerHTML="";
-  S.forEach((s,i)=>{const b=document.createElement("button");b.disabled=busy||!deck.length;
-    b.innerHTML=`<span>${s[0]} <small>${s[1].length}枚</small></span><small>${USE[i]}</small>`;
+  S.forEach((s,i)=>{const b=document.createElement("button");b.className="item";b.disabled=busy||!deck.length;
+    b.innerHTML=`<span class="en">${pad(i+1)}</span><b>${s[0]}</b><span class="en">${s[1].length} CARDS</span><small>${USE[i]}</small>`;
     if(s===spread)b.className="on";b.setAttribute("aria-pressed",s===spread);b.onclick=()=>choose(s);$("#spreads").append(b)});
 }
 function choose(s){
   // 同じシャッフル結果の先頭から並べ直す
-  spread=s;drawn=s[1].map((p,i)=>({...deck[i],p,open:false}));
-  tabs();render();
-  $("#msg").textContent="伏せ札をタップしてめくり、もう一度タップすると意味が開きます。";
-  $("#msg").scrollIntoView({behavior:"smooth"});
+  spread=s;drawn=s[1].map((p,i)=>({...deck[i],p,open:false,note:""}));$("#summary").value="";
+  tabs();show("draw");
 }
 const text=c=>`<b>${c.n}（${c.rv?"逆位置":"正位置"}）</b><br>${c.p[0]}<br>${c.rv?c.r:c.u}`;
 function render(){
@@ -248,6 +283,7 @@ function flip(c,e){
   e.classList.add("open");e.setAttribute("aria-label",c.n);list();
 }
 function list(){
+  $("#toResult").hidden=!(drawn.length&&drawn.every(c=>c.open));
   $("#list").innerHTML="";
   drawn.forEach(c=>{const li=document.createElement("li"),b=document.createElement("button");
     b.textContent=`${c.p[0]}：${c.open?c.n+(c.rv?"（逆）":"（正）"):"伏せ札"}`;
@@ -261,24 +297,68 @@ function tip(html,ev){
 }
 function detail(c){
   tip(false);
-  $("#dlg").innerHTML=`${pic(c,c.n,c.rv?"transform:rotate(180deg)":"")}<p>${text(c)}</p><p><small>${c.rv?"正位置なら："+c.u:"逆位置なら："+c.r}</small></p><form method="dialog"><button>閉じる</button></form>`;
+  $("#dlg").innerHTML=`${pic(c,c.n,c.rv?"transform:rotate(180deg)":"")}<p>${text(c)}</p><p><small>${c.rv?"正位置なら："+c.u:"逆位置なら："+c.r}</small></p><form method="dialog"><button class="btn">閉じる</button></form>`;
   $("#dlg").showModal();
 }
 $("#shuffle").onclick=shuffle;
 $("#openAll").onclick=()=>{drawn.forEach(c=>c.open=true);render()};
 $("#useRev").onchange=$("#major").onchange=()=>{deck=[];drawn=[];spread=null;tabs();render();$("#board").style.height="";$("#msg").textContent="設定を変えました。もう一度シャッフルしてください。"};
 let lastW=innerWidth;
-addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if(drawn.length)render()}});
+addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;if(drawn.length&&!$("#draw").hidden)render()}});
 tabs();
 // ライト／ダーク。選んだ設定は端末に保存する
 function setTheme(t){
   document.documentElement.dataset.theme=t;
-  $("#theme").textContent=t==="dark"?"ライトモードにする":"ダークモードにする";
-  document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0c0c0c":"#ffffff";
+  $("#theme").textContent=t==="dark"?"ライト":"ダーク";
+  document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#32669b":"#f5f6f8";
 }
 let saved=null;try{saved=localStorage.getItem("tarot-theme")}catch(e){}
-setTheme(saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+setTheme(saved||"dark");
 $("#theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";setTheme(t);try{localStorage.setItem("tarot-theme",t)}catch(e){}};
+
+// 画面の切り替え
+function show(v){
+  if((v==="draw"||v==="result")&&!drawn.length)v="setup";
+  ["home","setup","draw","result","history"].forEach(id=>$("#"+id).hidden=id!==v);
+  tip(false);scrollTo(0,0);
+  document.querySelectorAll(".title").forEach(e=>e.textContent=spread?spread[0]:"");
+  if(v==="draw")render();
+  if(v==="result")result();
+  if(v==="history")records();
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+const label=c=>c.rv?"逆位置":"正位置";
+const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
+function result(){
+  $("#asked").textContent=$("#question").value;$("#saved").textContent="";$("#save").disabled=false;
+  $("#entries").innerHTML="";
+  drawn.forEach((c,i)=>{
+    const d=document.createElement("section");d.className="entry";
+    d.innerHTML=`<div class="${c.rv?"rev":""}">${pic(c,c.n)}</div><div><span class="en">${pad(i+1)}</span> <span class="sub">${c.p[0]}</span><h3>${c.n}<span class="tag">${label(c)}</span></h3><p>${c.rv?c.r:c.u}</p><textarea rows="2" placeholder="このカードの読み" aria-label="${c.n}の読み"></textarea></div>`;
+    const t=d.querySelector("textarea");t.value=c.note;t.oninput=()=>{c.note=t.value;$("#save").disabled=false};
+    $("#entries").append(d);
+  });
+}
+$("#summary").oninput=()=>$("#save").disabled=false;
+function load(){try{return JSON.parse(localStorage.getItem("tarot-history"))||[]}catch(e){return[]}}
+function store(a){try{localStorage.setItem("tarot-history",JSON.stringify(a));return true}catch(e){return false}}
+$("#save").onclick=()=>{
+  const rec={date:new Date().toLocaleString("ja-JP"),spread:spread[0],q:$("#question").value,sum:$("#summary").value,
+    cards:drawn.map(c=>`${c.p[0]}：${c.n}（${label(c)}）${c.note?"\n　"+c.note:""}`)};
+  const ok=store([rec,...load()].slice(0,100));
+  $("#save").disabled=ok;
+  $("#saved").textContent=ok?"履歴に保存しました。":"保存できませんでした。ブラウザの保存設定を確認してください。";
+};
+function records(){
+  const box=$("#records"),all=load();box.innerHTML="";
+  if(!all.length)box.append(el("p","保存した鑑定はまだありません。"));
+  all.forEach((r,i)=>{
+    const d=document.createElement("details"),del=el("button","削除");del.className="btn";
+    d.append(el("summary",`${r.date}　${r.spread}${r.q?"　"+r.q:""}`),el("p",r.cards.join("\n")),el("p",r.sum),del);
+    del.onclick=()=>{if(del.textContent==="削除"){del.textContent="もう一度押すと削除";return}all.splice(i,1);store(all);records()};
+    box.append(d);
+  });
+}
 </script>
 </body>
 </html>
